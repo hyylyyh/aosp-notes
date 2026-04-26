@@ -1,7 +1,12 @@
 # Obsidian 工作区配置（跨设备可能不同）
 .obsidian/workspace.json
 .obsidian/workspace-mobile.json
-.obsidian/plugins/obsidian-git/data.json
+.obsidian/workspace-active.json
+
+# Obsidian 插件（各设备自行安装）
+.obsidian/plugins/
+.obsidian/community-plugins.json
+.obsidian/types.json
 
 # OS 文件
 .DS_Store
