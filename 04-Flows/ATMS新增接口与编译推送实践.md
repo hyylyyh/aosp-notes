@@ -411,6 +411,42 @@ A: 检查两点：
 ### Q4：SystemServer 重启后接口找不到
 A: 确认 `services.jar` 推送正确，且重启的是 zygote（`adb shell stop && adb shell start`）。可以用 `adb shell service call activity_task i32` 手动测试 Binder 调用。
 
+### Q5：App 查询返回 null
+A: **设备 Doze 状态下 Activity 状态为 STOPPED**，需先唤醒设备并解锁 keyguard：
+```bash
+adb shell input keyevent KEYCODE_WAKEUP   # 唤醒
+adb shell input keyevent 82                # 按菜单键解锁 keyguard
+```
+唤醒后 Activity 才能进入 RESUMED 状态，接口才能返回非 null 包名。
+
+## 八、实际验证记录
+
+> 以下是在 LineageOS 22.1 (AOSP 15) + xaga 设备上的真实执行记录。
+
+### 验证成功日志
+
+```log
+D ActivityTaskManager: getResumedPackageNameOnDisplay: focusedApp=ActivityRecord{7293030 u0 com.example.getresumedpkgtest/.MainActivity t129} state=RESUMED
+D GetResumedPkgTest: Display 0 resumed pkg:
+D GetResumedPkgTest: com.example.getresumedpkgtest
+```
+
+### 执行时间统计
+
+| 步骤 | 耗时 |
+|------|------|
+| 编译 framework | ~3分15秒 |
+| 编译 services | ~1分32秒 |
+| 编译测试 App | ~15秒 |
+| 推送 + 重启 | ~10秒 |
+
+### 关键坑点总结
+
+1. **Soong 锁竞争**：`make framework` 和 `mmm frameworks/base/services` 不能同时执行，否则后者会因锁超时失败
+2. **产物路径**：`make framework` 的产物在 `out/soong/.intermediates/frameworks/base/framework-minus-apex/android_common/aligned/framework.jar`，不会自动同步到 `system/framework/framework.jar`
+3. **设备状态影响**：设备 Doze 时 `mWakefulness=Dozing`，Activity 状态为 STOPPED，必须唤醒并解锁 keyguard 才能进入 RESUMED
+4. **AOSP 编译器警告**：`ActivityManagerService.java:16265` 的 `record` 关键字和 `DesktopModeBoundsCalculator.java:129` 的 `yield` 关键字会导致 Java parsing error，但不影响最终编译
+
 ---
 
 ## 六、关联笔记
