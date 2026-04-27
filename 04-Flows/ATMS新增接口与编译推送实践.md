@@ -447,6 +447,35 @@ D GetResumedPkgTest: com.example.getresumedpkgtest
 3. **设备状态影响**：设备 Doze 时 `mWakefulness=Dozing`，Activity 状态为 STOPPED，必须唤醒并解锁 keyguard 才能进入 RESUMED
 4. **AOSP 编译器警告**：`ActivityManagerService.java:16265` 的 `record` 关键字和 `DesktopModeBoundsCalculator.java:129` 的 `yield` 关键字会导致 Java parsing error，但不影响最终编译
 
+## 九、虚拟屏幕（Overlay Display）验证
+
+### 创建虚拟屏幕
+
+```bash
+adb shell settings put global overlay_display_devices 720x1280/213
+```
+
+创建后通过 `dumpsys display` 可以看到新增 Display：
+```
+Display Id=0   (内置屏幕 1080x2460)
+Display Id=2   (叠加视图 #1 720x1280)
+```
+
+### 多 Display 验证结果
+
+```log
+D ActivityTaskManager: getResumedPackageNameOnDisplay: focusedApp=ActivityRecord{4027c2a u0 com.example.getresumedpkgtest/.MainActivity t131} state=RESUMED
+D GetResumedPkgTest: Display 0 (内置屏幕): null
+D GetResumedPkgTest: Display 2 (叠加视图 #1): com.example.getresumedpkgtest
+```
+
+| Display | 名称 | 结果 |
+|---------|------|------|
+| 0 | 内置屏幕 | null（当前无 resumed Activity） |
+| 2 | 叠加视图 #1 | `com.example.getresumedpkgtest`（App 在虚拟屏幕上 resumed） |
+
+验证结论：**接口在多屏幕场景下工作正常**，能够正确区分不同 Display 上的 resumed Activity。
+
 ---
 
 ## 六、关联笔记
